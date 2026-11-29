@@ -6,11 +6,11 @@ service cloud.firestore {
 
     function isMember() {
       return request.auth != null
-        && request.auth.token.email_verified == true
         && (
-          // ドメインごと許可（このドメインのGoogleアカウントは全員OK）
-          request.auth.token.email.matches('.*@tonari[.]ac$')
-          // 個別に許可（Gmailなど）
+          // ドメインごと許可（確認済みのtonari.acアカウント）
+          (request.auth.token.email_verified == true
+            && request.auth.token.email.matches('.*@tonari[.]ac$'))
+          // 個別に許可（Googleのメール確認フラグに依存しない）
           || request.auth.token.email in [
             'nakamotoryoke@gmail.com',
             'minecraftokayama@gmail.com',
