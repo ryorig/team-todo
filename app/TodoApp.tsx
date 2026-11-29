@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AppUser, List, Task } from "@/lib/types";
+import type { AppUser, List, MarkdownDoc, Task } from "@/lib/types";
 import * as A from "./store";
 
 type ClientUser = AppUser;
@@ -77,7 +77,7 @@ export default function TodoApp({
   const [editing, setEditing] = useState<ClientTask | null>(null);
   const [adding, setAdding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showDone, setShowDone] = useState(false);
+  const [panel, setPanel] = useState<"tasks" | "markdown">("tasks");
 
   useEffect(() => {
     if (denied) onDenied();
@@ -103,6 +103,7 @@ export default function TodoApp({
   const users = data?.users ?? [];
   const lists = data?.lists ?? [];
   const tasks = data?.tasks ?? [];
+  const markdownDocs = data?.markdownDocs ?? [];
   const userMap = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
   const listMap = useMemo(() => new Map(lists.map((l) => [l.id, l])), [lists]);
   const childrenOf = useMemo(() => {
@@ -119,22 +120,8 @@ export default function TodoApp({
     () => topLevel.filter((t) => !t.done && inScope(t)),
     [topLevel, scope, me.id],
   );
-  const urgentCount = todayTasks.length;
-
   // ---- リスト / スター ビュー ----
   const currentList: List | undefined = listMap.get(view);
-  const listOpen =
-    view === "starred"
-      ? topLevel.filter((t) => t.starred && !t.done)
-      : topLevel.filter((t) => t.listId === view && !t.done);
-  const listDone =
-    view === "starred"
-      ? []
-      : topLevel
-          .filter((t) => t.listId === view && t.done)
-          .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
-  const sortOpen = (arr: ClientTask[]) =>
-    [...arr];
 
   const defaultListId = currentList?.id ?? lists[0]?.id ?? "";
 
@@ -189,37 +176,17 @@ export default function TodoApp({
     <div className="app">
       <header className="topbar">
         <h1>
-          {view === "today" ? "今日やること" : view === "starred" ? "スター付き" : currentList?.name ?? "ToDo"}
+          {panel === "markdown" ? "Markdown文書" : "今日やること"}
         </h1>
-        <button className="icon-btn" aria-label="メニュー" onClick={() => setMenuOpen(true)}>
-          <Avatar u={me} size={32} />
-        </button>
-      </header>
-
-      <nav className="tabs" aria-label="リスト">
-        <button className={"tab" + (view === "today" ? " is-active" : "")} onClick={() => setView("today")}>
-          今日{urgentCount > 0 && <span className="badge">{urgentCount}</span>}
-        </button>
-        <button className={"tab" + (view === "starred" ? " is-active" : "")} onClick={() => setView("starred")} aria-label="スター付き">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden className="tab-star">
-            <path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
-          </svg>
-        </button>
-        {lists.map((l) => (
-          <button key={l.id} className={"tab" + (view === l.id ? " is-active" : "")} onClick={() => setView(l.id)}>
-            {l.name}
+        <div className="topbar-actions">
+          <button className="panel-btn" onClick={() => setPanel(panel === "markdown" ? "tasks" : "markdown")}>
+            {panel === "markdown" ? "タスク" : "Markdown"}
           </button>
-        ))}
-        <button
-          className="tab tab-add"
-          onClick={() => {
-            const n = prompt("新しいリスト名");
-            if (n?.trim()) A.createList(n);
-          }}
-        >
-          ＋ 新しいリスト
-        </button>
-      </nav>
+          <button className="icon-btn" aria-label="メニュー" onClick={() => setMenuOpen(true)}>
+            <Avatar u={me} size={32} />
+          </button>
+        </div>
+      </header>
 
       {offline && <div className="offline">オフラインです。最後に取得した内容を表示しています。</div>}
 
@@ -230,7 +197,13 @@ export default function TodoApp({
               <div key={i} className="skeleton-row" />
             ))}
           </div>
-        ) : view === "today" ? (
+        ) : panel === "markdown" ? (
+          <MarkdownPanel
+            docs={markdownDocs}
+            onCreate={A.createMarkdownDoc}
+            onUpdate={A.updateMarkdownDoc}
+          />
+        ) : (
           <>
             <div className="segmented" role="tablist">
               <button className={scope === "mine" ? "is-active" : ""} onClick={() => setScope("mine")}>
@@ -252,35 +225,6 @@ export default function TodoApp({
                   <Row key={t.id} t={t} showList />
                 ))}
               </ul>
-            )}
-          </>
-        ) : (
-          <>
-            {listOpen.length === 0 ? (
-              <div className="empty">
-                <div className="empty-art" aria-hidden>✓</div>
-                <p className="empty-title">{view === "starred" ? "スター付きのタスクはありません" : "タスクはすべて完了しました"}</p>
-              </div>
-            ) : (
-              <ul className="task-list">
-                {sortOpen(listOpen).map((t) => (
-                  <Row key={t.id} t={t} showList={view === "starred"} />
-                ))}
-              </ul>
-            )}
-            {listDone.length > 0 && (
-              <section className="section">
-                <button className="done-toggle" onClick={() => setShowDone((v) => !v)}>
-                  <span className={"chev" + (showDone ? " open" : "")}>›</span> 完了（{listDone.length}件）
-                </button>
-                {showDone && (
-                  <ul className="task-list">
-                    {listDone.map((t) => (
-                      <Row key={t.id} t={t} />
-                    ))}
-                  </ul>
-                )}
-              </section>
             )}
           </>
         )}
@@ -356,6 +300,73 @@ export default function TodoApp({
         />
       )}
     </div>
+  );
+}
+
+function MarkdownPanel({
+  docs,
+  onCreate,
+  onUpdate,
+}: {
+  docs: MarkdownDoc[];
+  onCreate: (title: string, content: string) => string;
+  onUpdate: (id: string, title: string, content: string) => void;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(docs[0]?.id ?? null);
+  const selected = docs.find((d) => d.id === selectedId);
+  const [title, setTitle] = useState(selected?.title ?? "");
+  const [content, setContent] = useState(selected?.content ?? "");
+
+  useEffect(() => {
+    if (!selectedId && docs[0]) setSelectedId(docs[0].id);
+  }, [docs, selectedId]);
+
+  useEffect(() => {
+    setTitle(selected?.title ?? "");
+    setContent(selected?.content ?? "");
+  }, [selectedId, selected?.title, selected?.content]);
+
+  const save = () => {
+    if (selectedId) onUpdate(selectedId, title, content);
+    else setSelectedId(onCreate(title, content));
+  };
+
+  const download = () => {
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${title.trim() || "document"}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <section className="markdown-panel">
+      <div className="markdown-toolbar">
+        <select
+          aria-label="保存したMarkdown文書"
+          value={selectedId ?? "new"}
+          onChange={(e) => setSelectedId(e.target.value === "new" ? null : e.target.value)}
+        >
+          <option value="new">新しい文書</option>
+          {docs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+        </select>
+        <button className="chip-btn" onClick={() => { setSelectedId(null); setTitle(""); setContent(""); }}>＋ 新規</button>
+      </div>
+      <input className="markdown-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="文書タイトル" />
+      <textarea
+        className="markdown-editor"
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        placeholder="# Markdownで文章を書く\n\nここに文章を入力してください。"
+        aria-label="Markdown本文"
+      />
+      <div className="markdown-actions">
+        <button className="primary-btn" onClick={save}>保存</button>
+        <button className="chip-btn" onClick={download}>.mdをダウンロード</button>
+      </div>
+    </section>
   );
 }
 

@@ -12,7 +12,8 @@ service cloud.firestore {
           request.auth.token.email.matches('.*@tonari[.]ac$')
           // 個別に許可（Gmailなど）
           || request.auth.token.email in [
-            'nakamotoryoke@gmail.com'
+            'nakamotoryoke@gmail.com',
+            'minecraftokayama@gmail.com'
           ]
         );
     }
@@ -32,6 +33,10 @@ service cloud.firestore {
       allow create, update: if isMember()
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 300;
+    }
+
+    match /markdownDocs/{id} {
+      allow read, write: if isMember();
     }
 
     // 通知の購読情報はサーバー（Vercel）からだけ触る

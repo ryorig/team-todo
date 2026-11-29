@@ -14,9 +14,9 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import type { AppUser, List, Task } from "@/lib/types";
+import type { AppUser, List, MarkdownDoc, Task } from "@/lib/types";
 
-export type AppData = { users: AppUser[]; lists: List[]; tasks: Task[] };
+export type AppData = { users: AppUser[]; lists: List[]; tasks: Task[]; markdownDocs: MarkdownDoc[] };
 export type TaskInput = {
   listId: string;
   parentId?: string | null;
@@ -33,6 +33,7 @@ export function useAppData(enabled: boolean) {
   const [users, setUsers] = useState<AppUser[] | null>(null);
   const [lists, setLists] = useState<List[] | null>(null);
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [markdownDocs, setMarkdownDocs] = useState<MarkdownDoc[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [denied, setDenied] = useState(false);
 
@@ -77,6 +78,16 @@ export function useAppData(enabled: boolean) {
       },
       onErr,
     );
+    const u4 = onSnapshot(
+      collection(db, "markdownDocs"),
+      opts,
+      (s) => setMarkdownDocs(
+        s.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<MarkdownDoc, "id">) }))
+          .sort((a, b) => b.updatedAt - a.updatedAt),
+      ),
+      onErr,
+    );
     const on = () => setOffline(!navigator.onLine);
     window.addEventListener("online", on);
     window.addEventListener("offline", on);
@@ -84,12 +95,13 @@ export function useAppData(enabled: boolean) {
       u1();
       u2();
       u3();
+      u4();
       window.removeEventListener("online", on);
       window.removeEventListener("offline", on);
     };
   }, [enabled]);
 
-  const data: AppData | null = users && lists && tasks ? { users, lists, tasks } : null;
+  const data: AppData | null = users && lists && tasks && markdownDocs ? { users, lists, tasks, markdownDocs } : null;
   return { data, offline, denied };
 }
 
@@ -181,6 +193,26 @@ export function clearCompleted(listId: string, all: Task[]) {
   const b = writeBatch(db);
   all.filter((t) => t.listId === listId && t.done).forEach((t) => b.delete(doc(db, "tasks", t.id)));
   b.commit().catch(console.error);
+}
+
+// ---- Markdown文書 ----
+export function createMarkdownDoc(title: string, content: string) {
+  const ref = doc(collection(db, "markdownDocs"));
+  setDoc(ref, {
+    title: title.trim().slice(0, 120) || "無題の文書",
+    content: content.slice(0, 100000),
+    createdById: uid(),
+    updatedAt: Date.now(),
+  }).catch(console.error);
+  return ref.id;
+}
+
+export function updateMarkdownDoc(id: string, title: string, content: string) {
+  updateDoc(doc(db, "markdownDocs", id), {
+    title: title.trim().slice(0, 120) || "無題の文書",
+    content: content.slice(0, 100000),
+    updatedAt: Date.now(),
+  }).catch(console.error);
 }
 
 // ---- 通知まわり（Vercel 上の API を呼ぶ） ----

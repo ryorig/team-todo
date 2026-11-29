@@ -24,3 +24,11 @@ export type Task = {
   createdById: string | null;
   createdAt: number;
 };
+
+export type MarkdownDoc = {
+  id: string;
+  title: string;
+  content: string;
+  createdById: string | null;
+  updatedAt: number;
+};
