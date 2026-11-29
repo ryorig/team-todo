@@ -13,7 +13,8 @@ service cloud.firestore {
           // 個別に許可（Gmailなど）
           || request.auth.token.email in [
             'nakamotoryoke@gmail.com',
-            'minecraftokayama@gmail.com'
+            'minecraftokayama@gmail.com',
+            'nakamoto.ryosuke@tonari.ac'
           ]
         );
     }
