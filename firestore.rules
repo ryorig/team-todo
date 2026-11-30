@@ -1,22 +1,11 @@
 rules_version = '2';
 
-// ここがチームの「入れる人リスト」です。メンバーが増えたら編集して公開してください。
+// Googleアカウントでログインできる人を全員許可する設定です。
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isMember() {
-      return request.auth != null
-        && (
-          // ドメインごと許可（確認済みのtonari.acアカウント）
-          (request.auth.token.email_verified == true
-            && request.auth.token.email.matches('.*@tonari[.]ac$'))
-          // 個別に許可（Googleのメール確認フラグに依存しない）
-          || request.auth.token.email in [
-            'nakamotoryoke@gmail.com',
-            'minecraftokayama@gmail.com',
-            'nakamoto.ryosuke@tonari.ac'
-          ]
-        );
+      return request.auth != null;
     }
 
     // メンバー一覧（担当者選択に使う）：自分の分だけ書ける

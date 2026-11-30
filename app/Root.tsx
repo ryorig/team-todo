@@ -80,7 +80,7 @@ export default function Root() {
         <img src="/icons/icon-192.png" alt="" width={72} height={72} />
         <h1>チームToDo</h1>
         <p className="login-error">
-          {auth.currentUser?.email} はこのチームに登録されていません。管理者に追加を依頼するか、別のアカウントでログインしてください。
+          ログインしたアカウントでデータを読み込めませんでした。もう一度お試しください。
         </p>
         <button className="google-btn" onClick={() => { setError(null); logout(); }}>
           別のアカウントでログイン
