@@ -338,8 +338,9 @@ function MarkdownPanel({
   onCreate: (title: string, content: string) => string;
   onUpdate: (id: string, title: string, content: string) => void;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(docs[0]?.id ?? null);
-  const [editingId, setEditingId] = useState<string | null>(docs[0]?.id ?? null);
+  const initialDocumentId = editorRequest === "new" ? null : editorRequest ?? docs[0]?.id ?? null;
+  const [selectedId, setSelectedId] = useState<string | null>(initialDocumentId);
+  const [editingId, setEditingId] = useState<string | null>(initialDocumentId);
   const selected = docs.find((d) => d.id === selectedId);
   const [title, setTitle] = useState(selected?.title ?? "");
   const [content, setContent] = useState(selected?.content ?? "");
