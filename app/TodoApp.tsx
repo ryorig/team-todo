@@ -78,6 +78,7 @@ export default function TodoApp({
   const [adding, setAdding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<"tasks" | "markdown">("tasks");
+  const [markdownNewRequest, setMarkdownNewRequest] = useState(0);
 
   useEffect(() => {
     if (denied) onDenied();
@@ -214,6 +215,7 @@ export default function TodoApp({
         ) : panel === "markdown" ? (
           <MarkdownPanel
             docs={markdownDocs}
+            newRequest={markdownNewRequest}
             onCreate={A.createMarkdownDoc}
             onUpdate={A.updateMarkdownDoc}
           />
@@ -244,7 +246,11 @@ export default function TodoApp({
         )}
       </main>
 
-      <button className="fab" aria-label="タスクを追加" onClick={() => setAdding(true)}>
+      <button
+        className="fab"
+        aria-label={panel === "markdown" ? "新しいMarkdownを追加" : "タスクを追加"}
+        onClick={() => panel === "markdown" ? setMarkdownNewRequest((n) => n + 1) : setAdding(true)}
+      >
         <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden>
           <path d="M12 5v14M5 12h14" />
         </svg>
@@ -319,10 +325,12 @@ export default function TodoApp({
 
 function MarkdownPanel({
   docs,
+  newRequest,
   onCreate,
   onUpdate,
 }: {
   docs: MarkdownDoc[];
+  newRequest: number;
   onCreate: (title: string, content: string) => string;
   onUpdate: (id: string, title: string, content: string) => void;
 }) {
@@ -339,6 +347,14 @@ function MarkdownPanel({
     setTitle(selected?.title ?? "");
     setContent(selected?.content ?? "");
   }, [selectedId, selected?.title, selected?.content]);
+
+  useEffect(() => {
+    if (newRequest > 0) {
+      setSelectedId(null);
+      setTitle("");
+      setContent("");
+    }
+  }, [newRequest]);
 
   const save = () => {
     if (selectedId) onUpdate(selectedId, title, content);
@@ -380,6 +396,23 @@ function MarkdownPanel({
         <button className="primary-btn" onClick={save}>保存</button>
         <button className="chip-btn" onClick={download}>.mdをダウンロード</button>
       </div>
+      {docs.length > 0 && (
+        <section className="markdown-history" aria-label="これまでのMarkdown文書">
+          <h2>これまでの文章</h2>
+          <div className="markdown-history-list">
+            {docs.map((doc) => (
+              <button
+                key={doc.id}
+                className={"markdown-history-card" + (doc.id === selectedId ? " is-selected" : "")}
+                onClick={() => setSelectedId(doc.id)}
+              >
+                <strong>{doc.title || "無題の文書"}</strong>
+                <span>{doc.content || "本文はありません"}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }
