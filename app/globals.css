@@ -118,6 +118,10 @@ input, textarea, select { font: inherit; color: inherit; }
 .markdown-preview-body pre code { padding: 0; background: transparent; }
 .markdown-preview-body blockquote { margin: 0 0 12px; padding-left: 12px; border-left: 3px solid var(--primary); color: var(--muted); }
 .markdown-preview-list-item { margin: 0 0 6px; padding-left: 4px; }
+.markdown-table-wrap { overflow-x: auto; margin: 0 0 14px; }
+.markdown-preview-body table { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 14px; }
+.markdown-preview-body th, .markdown-preview-body td { padding: 9px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.markdown-preview-body th { background: var(--surface-2); font-weight: 600; }
 .markdown-actions { justify-content: flex-end; padding-top: 12px; }
 .markdown-history { margin-top: 28px; }
 .markdown-history h2 { font-size: 15px; font-weight: 500; margin: 0 0 10px; color: var(--muted); }

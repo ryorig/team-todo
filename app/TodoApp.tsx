@@ -450,15 +450,44 @@ function MarkdownPreview({ content }: { content: string }) {
     }
   };
 
-  lines.forEach((line, index) => {
+  const isTableSeparator = (line: string) =>
+    /^\s*\\?\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\\?\|?\s*$/.test(line);
+  const parseTableRow = (line: string) =>
+    line.trim().replace(/^\\\|/, "|").replace(/\\\|/g, "|").replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     if (line.trim().startsWith("```")) {
       if (codeMode) flushCode();
       codeMode = !codeMode;
-      return;
+      continue;
     }
     if (codeMode) {
       codeLines.push(line);
-      return;
+      continue;
+    }
+    let separatorIndex = index + 1;
+    while (separatorIndex < lines.length && !lines[separatorIndex].trim()) separatorIndex += 1;
+    if (line.includes("|") && separatorIndex < lines.length && isTableSeparator(lines[separatorIndex])) {
+      const header = parseTableRow(line);
+      const rows: string[][] = [];
+      let rowIndex = separatorIndex + 1;
+      while (rowIndex < lines.length) {
+        while (rowIndex < lines.length && !lines[rowIndex].trim()) rowIndex += 1;
+        if (rowIndex >= lines.length || !lines[rowIndex].includes("|")) break;
+        rows.push(parseTableRow(lines[rowIndex]));
+        rowIndex += 1;
+      }
+      blocks.push(
+        <div className="markdown-table-wrap" key={`table-${index}`}>
+          <table>
+            <thead><tr>{header.map((cell, cellIndex) => <th key={cellIndex}>{renderMarkdownInline(cell)}</th>)}</tr></thead>
+            <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{header.map((_, cellIndex) => <td key={cellIndex}>{renderMarkdownInline(row[cellIndex] ?? "")}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      );
+      index = rowIndex - 1;
+      continue;
     }
     const heading = line.match(/^(#{1,6})\s+(.+)$/);
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
@@ -477,7 +506,7 @@ function MarkdownPreview({ content }: { content: string }) {
     } else if (line.trim()) {
       blocks.push(<p key={index}>{renderMarkdownInline(line)}</p>);
     }
-  });
+  }
   if (codeMode) flushCode();
 
   return (
