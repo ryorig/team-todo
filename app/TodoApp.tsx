@@ -78,7 +78,7 @@ export default function TodoApp({
   const [adding, setAdding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<"tasks" | "markdown">("tasks");
-  const [markdownNewRequest, setMarkdownNewRequest] = useState(0);
+  const [markdownEditorRequest, setMarkdownEditorRequest] = useState<"new" | string | null>(null);
 
   useEffect(() => {
     if (denied) onDenied();
@@ -215,7 +215,8 @@ export default function TodoApp({
         ) : panel === "markdown" ? (
           <MarkdownPanel
             docs={markdownDocs}
-            newRequest={markdownNewRequest}
+            editorRequest={markdownEditorRequest}
+            onEditorRequest={setMarkdownEditorRequest}
             onCreate={A.createMarkdownDoc}
             onUpdate={A.updateMarkdownDoc}
           />
@@ -249,7 +250,7 @@ export default function TodoApp({
       <button
         className="fab"
         aria-label={panel === "markdown" ? "新しいMarkdownを追加" : "タスクを追加"}
-        onClick={() => panel === "markdown" ? setMarkdownNewRequest((n) => n + 1) : setAdding(true)}
+        onClick={() => panel === "markdown" ? setMarkdownEditorRequest("new") : setAdding(true)}
       >
         <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden>
           <path d="M12 5v14M5 12h14" />
@@ -325,12 +326,14 @@ export default function TodoApp({
 
 function MarkdownPanel({
   docs,
-  newRequest,
+  editorRequest,
+  onEditorRequest,
   onCreate,
   onUpdate,
 }: {
   docs: MarkdownDoc[];
-  newRequest: number;
+  editorRequest: "new" | string | null;
+  onEditorRequest: (request: "new" | string | null) => void;
   onCreate: (title: string, content: string) => string;
   onUpdate: (id: string, title: string, content: string) => void;
 }) {
@@ -351,14 +354,20 @@ function MarkdownPanel({
   }, [selectedId, selected?.title, selected?.content]);
 
   useEffect(() => {
-    if (newRequest > 0) {
+    if (editorRequest === "new") {
       setSelectedId(null);
       setEditingId(null);
       setTitle("");
       setContent("");
       setEditorOpen(true);
     }
-  }, [newRequest]);
+    if (editorRequest && editorRequest !== "new") {
+      setSelectedId(editorRequest);
+      setEditingId(editorRequest);
+      setEditorOpen(true);
+    }
+    if (editorRequest === null) setEditorOpen(false);
+  }, [editorRequest]);
 
   const save = () => {
     if (editingId) onUpdate(editingId, title, content);
@@ -368,6 +377,7 @@ function MarkdownPanel({
       setEditingId(id);
     }
     setEditorOpen(false);
+    onEditorRequest(null);
   };
 
   const download = () => {
@@ -392,7 +402,7 @@ function MarkdownPanel({
               <button
                 key={doc.id}
                 className={"markdown-history-card" + (doc.id === selectedId ? " is-selected" : "")}
-                onClick={() => { setSelectedId(doc.id); setEditingId(doc.id); setEditorOpen(true); }}
+                onClick={() => onEditorRequest(doc.id)}
               >
                 <strong>{doc.title || "無題の文書"}</strong>
                 <span>{doc.content || "本文はありません"}</span>
@@ -403,11 +413,11 @@ function MarkdownPanel({
       </section>
 
       {editorOpen && (
-        <div className="scrim" onClick={() => setEditorOpen(false)}>
+        <div className="scrim" onClick={() => onEditorRequest(null)}>
           <div className="sheet markdown-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal>
             <div className="sheet-handle" />
             <div className="sheet-head">
-              <button className="text-btn" onClick={() => setEditorOpen(false)}>閉じる</button>
+              <button className="text-btn" onClick={() => onEditorRequest(null)}>閉じる</button>
             </div>
             <input className="markdown-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="文書タイトル" />
             <textarea
