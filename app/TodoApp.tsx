@@ -335,6 +335,7 @@ function MarkdownPanel({
   onUpdate: (id: string, title: string, content: string) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(docs[0]?.id ?? null);
+  const [editingId, setEditingId] = useState<string | null>(docs[0]?.id ?? null);
   const selected = docs.find((d) => d.id === selectedId);
   const [title, setTitle] = useState(selected?.title ?? "");
   const [content, setContent] = useState(selected?.content ?? "");
@@ -352,6 +353,7 @@ function MarkdownPanel({
   useEffect(() => {
     if (newRequest > 0) {
       setSelectedId(null);
+      setEditingId(null);
       setTitle("");
       setContent("");
       setEditorOpen(true);
@@ -359,8 +361,12 @@ function MarkdownPanel({
   }, [newRequest]);
 
   const save = () => {
-    if (selectedId) onUpdate(selectedId, title, content);
-    else setSelectedId(onCreate(title, content));
+    if (editingId) onUpdate(editingId, title, content);
+    else {
+      const id = onCreate(title, content);
+      setSelectedId(id);
+      setEditingId(id);
+    }
     setEditorOpen(false);
   };
 
@@ -386,7 +392,7 @@ function MarkdownPanel({
               <button
                 key={doc.id}
                 className={"markdown-history-card" + (doc.id === selectedId ? " is-selected" : "")}
-                onClick={() => { setSelectedId(doc.id); setEditorOpen(true); }}
+                onClick={() => { setSelectedId(doc.id); setEditingId(doc.id); setEditorOpen(true); }}
               >
                 <strong>{doc.title || "無題の文書"}</strong>
                 <span>{doc.content || "本文はありません"}</span>
