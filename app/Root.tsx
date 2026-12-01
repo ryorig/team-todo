@@ -50,7 +50,9 @@ export default function Root() {
   }, []);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").then((registration) => registration.update()).catch(() => {});
+    }
   }, []);
 
   const login = async () => {

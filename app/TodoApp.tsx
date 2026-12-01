@@ -214,6 +214,7 @@ export default function TodoApp({
           </div>
         ) : panel === "markdown" ? (
           <MarkdownPanel
+            key={markdownEditorRequest ?? "closed"}
             docs={markdownDocs}
             editorRequest={markdownEditorRequest}
             onEditorRequest={setMarkdownEditorRequest}
