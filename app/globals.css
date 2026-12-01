@@ -117,6 +117,8 @@ input, textarea, select { font: inherit; color: inherit; }
   color: var(--muted); font-size: 13px; line-height: 1.5; white-space: pre-wrap;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
+.markdown-empty { padding: 32px 8px; text-align: center; }
+.markdown-sheet { padding-top: 8px; }
 
 /* ---- 自分/全員 切替 ---- */
 .segmented { display: inline-flex; margin: 8px 16px 4px; background: var(--surface-2); border-radius: 999px; padding: 3px; }

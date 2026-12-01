@@ -338,6 +338,7 @@ function MarkdownPanel({
   const selected = docs.find((d) => d.id === selectedId);
   const [title, setTitle] = useState(selected?.title ?? "");
   const [content, setContent] = useState(selected?.content ?? "");
+  const [editorOpen, setEditorOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedId && docs[0]) setSelectedId(docs[0].id);
@@ -353,12 +354,14 @@ function MarkdownPanel({
       setSelectedId(null);
       setTitle("");
       setContent("");
+      setEditorOpen(true);
     }
   }, [newRequest]);
 
   const save = () => {
     if (selectedId) onUpdate(selectedId, title, content);
     else setSelectedId(onCreate(title, content));
+    setEditorOpen(false);
   };
 
   const download = () => {
@@ -373,45 +376,47 @@ function MarkdownPanel({
 
   return (
     <section className="markdown-panel">
-      <div className="markdown-toolbar">
-        <select
-          aria-label="保存したMarkdown文書"
-          value={selectedId ?? "new"}
-          onChange={(e) => setSelectedId(e.target.value === "new" ? null : e.target.value)}
-        >
-          <option value="new">新しい文書</option>
-          {docs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-        </select>
-        <button className="chip-btn" onClick={() => { setSelectedId(null); setTitle(""); setContent(""); }}>＋ 新規</button>
-      </div>
-      <input className="markdown-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="文書タイトル" />
-      <textarea
-        className="markdown-editor"
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        placeholder="# Markdownで文章を書く\n\nここに文章を入力してください。"
-        aria-label="Markdown本文"
-      />
-      <div className="markdown-actions">
-        <button className="primary-btn" onClick={save}>保存</button>
-        <button className="chip-btn" onClick={download}>.mdをダウンロード</button>
-      </div>
-      {docs.length > 0 && (
-        <section className="markdown-history" aria-label="これまでのMarkdown文書">
-          <h2>これまでの文章</h2>
+      <section className="markdown-history" aria-label="これまでのMarkdown文書">
+        <h2>これまでの文章</h2>
+        {docs.length === 0 ? (
+          <p className="muted markdown-empty">保存した文章はまだありません。右下の＋から追加できます。</p>
+        ) : (
           <div className="markdown-history-list">
             {docs.map((doc) => (
               <button
                 key={doc.id}
                 className={"markdown-history-card" + (doc.id === selectedId ? " is-selected" : "")}
-                onClick={() => setSelectedId(doc.id)}
+                onClick={() => { setSelectedId(doc.id); setEditorOpen(true); }}
               >
                 <strong>{doc.title || "無題の文書"}</strong>
                 <span>{doc.content || "本文はありません"}</span>
               </button>
             ))}
           </div>
-        </section>
+        )}
+      </section>
+
+      {editorOpen && (
+        <div className="scrim" onClick={() => setEditorOpen(false)}>
+          <div className="sheet markdown-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal>
+            <div className="sheet-handle" />
+            <div className="sheet-head">
+              <button className="text-btn" onClick={() => setEditorOpen(false)}>閉じる</button>
+            </div>
+            <input className="markdown-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="文書タイトル" />
+            <textarea
+              className="markdown-editor"
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="# Markdownで文章を書く\n\nここに文章を入力してください。"
+              aria-label="Markdown本文"
+            />
+            <div className="markdown-actions">
+              <button className="primary-btn" onClick={save}>保存</button>
+              <button className="chip-btn" onClick={download}>.mdをダウンロード</button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
