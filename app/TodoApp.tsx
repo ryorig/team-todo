@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { AppUser, List, MarkdownDoc, Task } from "@/lib/types";
 import * as A from "./store";
 
@@ -411,6 +411,7 @@ function MarkdownPanel({
               placeholder="# Markdownで文章を書く\n\nここに文章を入力してください。"
               aria-label="Markdown本文"
             />
+            <MarkdownPreview content={content} />
             <div className="markdown-actions">
               <button className="primary-btn" onClick={save}>保存</button>
               <button className="chip-btn" onClick={download}>.mdをダウンロード</button>
@@ -419,6 +420,73 @@ function MarkdownPanel({
         </div>
       )}
     </section>
+  );
+}
+
+function renderMarkdownInline(text: string): ReactNode[] {
+  return text.split(/(https?:\/\/[^\s<]+|\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((part, index) => {
+    if (/^https?:\/\//.test(part)) {
+      const trailing = part.match(/[.,!?)]$/)?.[0] ?? "";
+      const href = trailing ? part.slice(0, -1) : part;
+      return <span key={index}><a href={href} target="_blank" rel="noreferrer">{href}</a>{trailing}</span>;
+    }
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function MarkdownPreview({ content }: { content: string }) {
+  const lines = content.split(/\r?\n/);
+  const blocks: ReactNode[] = [];
+  let codeMode = false;
+  let codeLines: string[] = [];
+
+  const flushCode = () => {
+    if (codeLines.length > 0) {
+      blocks.push(<pre key={`code-${blocks.length}`}><code>{codeLines.join("\n")}</code></pre>);
+      codeLines = [];
+    }
+  };
+
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith("```")) {
+      if (codeMode) flushCode();
+      codeMode = !codeMode;
+      return;
+    }
+    if (codeMode) {
+      codeLines.push(line);
+      return;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+    if (heading) {
+      const text = renderMarkdownInline(heading[2]);
+      if (heading[1].length === 1) blocks.push(<h1 key={index}>{text}</h1>);
+      else if (heading[1].length === 2) blocks.push(<h2 key={index}>{text}</h2>);
+      else blocks.push(<h3 key={index}>{text}</h3>);
+    } else if (bullet) {
+      blocks.push(<div className="markdown-preview-list-item" key={index}>• {renderMarkdownInline(bullet[1])}</div>);
+    } else if (ordered) {
+      blocks.push(<div className="markdown-preview-list-item" key={index}>{ordered[0].match(/^\d+/)?.[0]}. {renderMarkdownInline(ordered[1])}</div>);
+    } else if (line.startsWith("> ")) {
+      blocks.push(<blockquote key={index}>{renderMarkdownInline(line.slice(2))}</blockquote>);
+    } else if (line.trim()) {
+      blocks.push(<p key={index}>{renderMarkdownInline(line)}</p>);
+    }
+  });
+  if (codeMode) flushCode();
+
+  return (
+    <div className="markdown-preview" aria-label="Markdownプレビュー">
+      <div className="markdown-preview-label">プレビュー</div>
+      <div className="markdown-preview-body">
+        {blocks.length > 0 ? blocks : <span className="muted">入力するとここに表示されます</span>}
+      </div>
+    </div>
   );
 }
 
