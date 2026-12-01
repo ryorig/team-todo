@@ -175,18 +175,32 @@ export default function TodoApp({
   return (
     <div className="app">
       <header className="topbar">
-        <h1>
-          {panel === "markdown" ? "Markdown文書" : "今日やること"}
-        </h1>
+        <h1>チームToDo</h1>
         <div className="topbar-actions">
-          <button className="panel-btn" onClick={() => setPanel(panel === "markdown" ? "tasks" : "markdown")}>
-            {panel === "markdown" ? "タスク" : "Markdown"}
-          </button>
           <button className="icon-btn" aria-label="メニュー" onClick={() => setMenuOpen(true)}>
             <Avatar u={me} size={32} />
           </button>
         </div>
       </header>
+
+      <nav className="top-tabs" role="tablist" aria-label="表示切り替え">
+        <button
+          role="tab"
+          aria-selected={panel === "tasks"}
+          className={panel === "tasks" ? "is-active" : ""}
+          onClick={() => setPanel("tasks")}
+        >
+          タスク
+        </button>
+        <button
+          role="tab"
+          aria-selected={panel === "markdown"}
+          className={panel === "markdown" ? "is-active" : ""}
+          onClick={() => setPanel("markdown")}
+        >
+          Markdown
+        </button>
+      </nav>
 
       {offline && <div className="offline">オフラインです。最後に取得した内容を表示しています。</div>}
 
