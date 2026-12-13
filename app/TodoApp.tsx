@@ -100,6 +100,23 @@ export default function TodoApp({
   // Firestore は書き込みを端末に即反映し、裏でサーバーへ送る（オフラインでも可）
   const toggle = (t: ClientTask) => A.toggleDone(t.id, !t.done);
   const star = (t: ClientTask) => A.updateTask(t.id, { starred: !t.starred }, t);
+  const preserveScroll = (action: () => void) => {
+    const scrolling = document.scrollingElement;
+    const top = scrolling?.scrollTop ?? window.scrollY;
+    const left = scrolling?.scrollLeft ?? window.scrollX;
+    action();
+    const restore = () => {
+      window.scrollTo({ top, left, behavior: "auto" });
+      if (document.scrollingElement) {
+        document.scrollingElement.scrollTop = top;
+        document.scrollingElement.scrollLeft = left;
+      }
+    };
+    requestAnimationFrame(() => {
+      restore();
+      requestAnimationFrame(restore);
+    });
+  };
 
   const users = data?.users ?? [];
   const lists = data?.lists ?? [];
@@ -270,8 +287,10 @@ export default function TodoApp({
           }}
           onClose={() => setAdding(false)}
           onSave={(v) => {
-            setAdding(false);
-            A.createTask(v);
+            preserveScroll(() => {
+              setAdding(false);
+              A.createTask(v);
+            });
           }}
         />
       )}
@@ -288,13 +307,17 @@ export default function TodoApp({
           onClose={() => setEditing(null)}
           onSave={(v) => {
             const before = tasks.find((t) => t.id === editing.id) ?? editing;
-            setEditing(null);
-            A.updateTask(before.id, v, before);
+            preserveScroll(() => {
+              setEditing(null);
+              A.updateTask(before.id, v, before);
+            });
           }}
           onDelete={() => {
             const id = editing.id;
-            setEditing(null);
-            A.deleteTask(id, tasks);
+            preserveScroll(() => {
+              setEditing(null);
+              A.deleteTask(id, tasks);
+            });
           }}
           onAddSub={(title) => A.createTask({ listId: editing.listId, parentId: editing.id, title })}
           onToggleSub={toggle}
