@@ -321,7 +321,7 @@ export default function TodoApp({
           }}
           onAddSub={(title) => A.createTask({ listId: editing.listId, parentId: editing.id, title })}
           onToggleSub={toggle}
-          onDeleteSub={(s) => A.deleteTask(s.id, tasks)}
+          onDeleteSub={(s) => preserveScroll(() => A.deleteTask(s.id, tasks))}
         />
       )}
 
@@ -338,10 +338,12 @@ export default function TodoApp({
           }}
           onDeleteList={(l) => {
             if (!confirm(`「${l.name}」とその中のタスクをすべて削除します。よろしいですか？`)) return;
-            setView("today");
-            A.deleteList(l.id).catch(console.error);
+            preserveScroll(() => {
+              setView("today");
+              A.deleteList(l.id).catch(console.error);
+            });
           }}
-          onClearDone={(l) => A.clearCompleted(l.id, tasks)}
+          onClearDone={(l) => preserveScroll(() => A.clearCompleted(l.id, tasks))}
         />
       )}
     </div>
